@@ -1,3 +1,6 @@
+import { ToggleGroup } from 'radix-ui'
+import { Check } from 'lucide-react'
+
 export function TagPicker({
   label,
   options,
@@ -12,25 +15,24 @@ export function TagPicker({
   return (
     <fieldset className="tag-picker">
       <legend>{label}</legend>
-      <div className="tag-options">
+      <ToggleGroup.Root
+        className="tag-options"
+        type="multiple"
+        aria-label={label}
+        value={selected.map(String)}
+        onValueChange={(values) => onChange(values.map(Number))}
+      >
         {options.map((option) => (
-          <button
-            type="button"
+          <ToggleGroup.Item
+            value={String(option.id)}
             key={option.id}
             className={`tag ${selected.includes(option.id) ? 'selected' : ''}`}
-            aria-pressed={selected.includes(option.id)}
-            onClick={() =>
-              onChange(
-                selected.includes(option.id)
-                  ? selected.filter((id) => id !== option.id)
-                  : [...selected, option.id],
-              )
-            }
           >
+            {selected.includes(option.id) && <Check size={13} aria-hidden="true" />}
             {option.name}
-          </button>
+          </ToggleGroup.Item>
         ))}
-      </div>
+      </ToggleGroup.Root>
     </fieldset>
   )
 }

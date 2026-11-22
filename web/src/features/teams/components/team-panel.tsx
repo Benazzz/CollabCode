@@ -84,8 +84,8 @@ export function TeamPanel({
         ))}
       </div>
       <p className="field-hint">
-        All teammates can manage tasks. The owner manages project settings, requests, and
-        membership.
+        All teammates can create and update tasks. Maintainers can review requests, invite people,
+        delete tasks, and moderate comments. Only the owner manages settings, roles, and membership.
       </p>
       {removing && (
         <ConfirmDialog

@@ -13,6 +13,10 @@ import { ErrorNotice, Loading, NotFound } from '@/components/ui/feedback'
 import { useAuth } from '@/hooks/use-auth'
 import { useProfile } from '@/features/profiles/api/profiles'
 import { signOut } from '@/features/auth/api/auth'
+import {
+  useNotificationRealtime,
+  useUnreadNotificationCount,
+} from '@/features/notifications/api/notifications'
 import { isConfigured } from '@/config/env'
 
 const Explore = lazy(() => import('@/app/routes/explore'))
@@ -23,6 +27,7 @@ const Settings = lazy(() =>
 )
 const Project = lazy(() => import('@/app/routes/project'))
 const CreateProject = lazy(() => import('@/app/routes/create-project'))
+const Notifications = lazy(() => import('@/app/routes/notifications'))
 const Workspace = lazy(() => import('@/app/routes/workspace'))
 const Auth = lazy(() => import('@/app/routes/auth'))
 const Callback = lazy(() =>
@@ -45,6 +50,8 @@ function ProtectedRoute() {
 function Layout() {
   const { session } = useAuth()
   const profile = useProfile(session?.user.id)
+  const notifications = useUnreadNotificationCount()
+  useNotificationRealtime()
   const [error, setError] = useState<unknown>(null)
   const [signingOut, setSigningOut] = useState(false)
   const navigate = useNavigate()
@@ -55,6 +62,8 @@ function Layout() {
         profile={profile.data}
         signedIn={Boolean(session)}
         signingOut={signingOut}
+        unreadNotifications={notifications.data ?? 0}
+        notificationCountUnavailable={Boolean(notifications.error)}
         onSignOut={() => {
           if (signingOut) return
           setError(null)
@@ -71,17 +80,19 @@ function Layout() {
 function PageEffects() {
   const location = useLocation()
   useEffect(() => {
-    const title = location.pathname.startsWith('/people')
-      ? 'Find your people'
-      : location.pathname.startsWith('/workspace')
-        ? 'My workspace'
-        : location.pathname.startsWith('/settings')
-          ? 'Your profile'
-          : location.pathname.startsWith('/auth')
-            ? 'Welcome'
-            : location.pathname === '/projects/new'
-              ? 'Plant an idea'
-              : 'Build something together'
+    const title = location.pathname.startsWith('/notifications')
+      ? 'Notifications'
+      : location.pathname.startsWith('/people')
+        ? 'Find your people'
+        : location.pathname.startsWith('/workspace')
+          ? 'My workspace'
+          : location.pathname.startsWith('/settings')
+            ? 'Your profile'
+            : location.pathname.startsWith('/auth')
+              ? 'Welcome'
+              : location.pathname === '/projects/new'
+                ? 'Plant an idea'
+                : 'Build something together'
     document.title = `${title} · CollabCode`
     window.scrollTo({ top: 0, behavior: 'instant' })
   }, [location.pathname])
@@ -116,6 +127,7 @@ export function AppRouter() {
             <Route element={<ProtectedRoute />}>
               <Route path="projects/new" element={<CreateProject />} />
               <Route path="workspace" element={<Workspace />} />
+              <Route path="notifications" element={<Notifications />} />
               <Route path="settings" element={<Settings />} />
             </Route>
             <Route path="*" element={<NotFound />} />

@@ -1,3 +1,7 @@
+import { useEffect } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { supabase } from '@/lib/supabase'
+import { IncomingInvitations } from '@/features/teams/components/incoming-invitations'
 import { Plus } from 'lucide-react'
 import { Link } from 'react-router'
 import { useUserProjects } from '@/features/projects/api/projects'
@@ -10,6 +14,57 @@ export default function WorkspaceRoute() {
   const { session } = useAuth()
   const projects = useUserProjects(session?.user.id)
   const mine = projects.data || []
+  const client = useQueryClient()
+  const refresh = () => {
+    void client.invalidateQueries({ queryKey: ['projects'] })
+    void client.invalidateQueries({ queryKey: ['requests'] })
+  }
+  useEffect(() => {
+    if (!session) return
+    const invalidate = () => {
+      void client.invalidateQueries({ queryKey: ['invitations'] })
+      void client.invalidateQueries({ queryKey: ['projects'] })
+      void client.invalidateQueries({ queryKey: ['requests'] })
+    }
+    const channel = supabase
+      .channel('workspace:' + session.user.id)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'project_invitations',
+          filter: 'profile_id=eq.' + session.user.id,
+        },
+        invalidate,
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'project_members',
+          filter: 'profile_id=eq.' + session.user.id,
+        },
+        invalidate,
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'join_requests',
+          filter: 'profile_id=eq.' + session.user.id,
+        },
+        invalidate,
+      )
+      .subscribe()
+    const timer = window.setInterval(invalidate, 30_000)
+    return () => {
+      void supabase.removeChannel(channel)
+      window.clearInterval(timer)
+    }
+  }, [session?.user.id, client])
   return (
     <>
       <PageHeading
@@ -47,6 +102,7 @@ export default function WorkspaceRoute() {
           </EmptyState>
         )
       )}
+      <IncomingInvitations onChange={refresh} />
       <OutgoingRequests />
     </>
   )

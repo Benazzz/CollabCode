@@ -13,15 +13,24 @@ const statusIcons = { todo: Circle, in_progress: CircleDot, done: CircleCheck }
 export function TaskBoard({
   projectId,
   members,
+  canDelete,
+  requestedTaskId,
+  onTaskClose,
   onChange,
 }: {
   projectId: string
   members: Member[]
+  canDelete: boolean
+  requestedTaskId?: string | null
+  onTaskClose?: () => void
   onChange: () => void
 }) {
   const tasks = useTasks(projectId)
   const client = useQueryClient()
   const [editor, setEditor] = useState<Task | 'new' | null>(null)
+  const activeEditor =
+    editor ??
+    (requestedTaskId ? (tasks.data?.find((task) => task.id === requestedTaskId) ?? null) : null)
   const [initialStatus, setInitialStatus] = useState<TaskStatus>('todo')
   const [dragging, setDragging] = useState<string | null>(null)
   const refresh = () => {
@@ -52,6 +61,17 @@ export function TaskBoard({
         </button>
       </div>
       <ErrorNotice error={tasks.error || mutation.error} retry={() => void tasks.refetch()} />
+      {requestedTaskId &&
+        !tasks.isLoading &&
+        !tasks.error &&
+        !tasks.data?.some((task) => task.id === requestedTaskId) && (
+          <div className="notice" role="status">
+            This task is no longer available.{' '}
+            <button className="text-button" onClick={onTaskClose}>
+              Dismiss
+            </button>
+          </div>
+        )}
       <div className="kanban">
         {statuses.map((status) => {
           const Icon = statusIcons[status]
@@ -170,13 +190,17 @@ export function TaskBoard({
           )
         })}
       </div>
-      {editor && (
+      {activeEditor && (
         <TaskEditor
-          task={editor === 'new' ? undefined : editor}
+          task={activeEditor === 'new' ? undefined : activeEditor}
           initialStatus={initialStatus}
           projectId={projectId}
           members={members}
-          onClose={() => setEditor(null)}
+          canDelete={canDelete}
+          onClose={() => {
+            setEditor(null)
+            onTaskClose?.()
+          }}
           onSaved={refresh}
         />
       )}

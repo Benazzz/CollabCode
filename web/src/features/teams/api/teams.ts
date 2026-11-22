@@ -7,6 +7,7 @@ export function useRequests(projectId?: string) {
   return useQuery({
     queryKey: ['requests', projectId, session?.user.id],
     enabled: Boolean(session),
+    refetchInterval: 30_000,
     queryFn: async () => {
       let query = supabase
         .from('join_requests')

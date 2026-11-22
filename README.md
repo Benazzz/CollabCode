@@ -24,9 +24,11 @@ Created by **Benas Subačius** and **Gustas Čemerka**. The interface is in Engl
 | Realtime       | Refresh boards, project progress, membership, and requests when database events arrive; a 30-second refresh also recovers from disconnects.                         |
 | GitHub         | Use React + TypeScript, React + Supabase, or ASP.NET + React starters; create a public repository and linked starter Issues through an authenticated Edge Function. |
 
-All displayed community records come from Supabase. The two inspiration cards are explicitly ideas to start from, not fictional community projects. No demonstration accounts or projects were inserted into the live database.
+Find your people hides your own profile while you are signed in. All displayed community records come from Supabase. The two inspiration cards are explicitly ideas to start from, not fictional community projects. No demonstration accounts or projects were inserted into the live database.
 
 When signed in, use **Log out** in the top-right header or beneath your profile in the navigation sidebar. Both controls show a pending state while signing out and return you to project discovery on success.
+
+The UI uses **Radix Primitives with our existing CSS**: Dialog for the mobile drawer and task editor, Alert Dialog for destructive confirmations, Tabs for project sections, and Toggle Group for technology selection. The theme retains warm paper, indigo, sage, and vermilion. No Tailwind or pre-styled component theme is required.
 
 ## Run locally
 
@@ -138,38 +140,61 @@ For example, `app/routes/project.tsx` combines the project, team, task, and GitH
 
 ## Supabase data and permissions
 
-| Table                  | Responsibility                                                                 |
-| ---------------------- | ------------------------------------------------------------------------------ |
-| `profiles`             | Public developer information; identity key references `auth.users`.            |
-| `technologies`         | Shared catalog of languages, frameworks, tools, and skills.                    |
-| `profile_technologies` | Technologies associated with a developer.                                      |
-| `projects`             | Public idea, owner, template, status, repository link, and aggregate progress. |
-| `project_technologies` | Project stack and skills marked as required.                                   |
-| `project_members`      | Membership and owner/maintainer/member role.                                   |
-| `join_requests`        | Private introductions and their review status.                                 |
-| `tasks`                | Team-only Kanban work, assignment, deadlines, and GitHub Issue links.          |
-| `templates`            | Approved starter choices; optional external GitHub template reference.         |
-| `template_tasks`       | Initial work copied into new template-based projects.                          |
-| `github_provisioning`  | Service-only lease to serialize repository setup; no credentials.              |
+| Table                  | Responsibility                                                                  |
+| ---------------------- | ------------------------------------------------------------------------------- |
+| `profiles`             | Public developer information; identity key references `auth.users`.             |
+| `technologies`         | Shared catalog of languages, frameworks, tools, and skills.                     |
+| `profile_technologies` | Technologies associated with a developer.                                       |
+| `projects`             | Public idea, owner, template, status, repository link, and aggregate progress.  |
+| `project_technologies` | Project stack and skills marked as required.                                    |
+| `project_members`      | Membership and owner/maintainer/member role.                                    |
+| `join_requests`        | Private introductions and their review status.                                  |
+| `tasks`                | Team-only Kanban work, assignment, deadlines, and GitHub Issue links.           |
+| `project_invitations`  | Manager-to-developer invitations and the invitee's response.                    |
+| `notifications`        | Recipient-only inbox for invitations, requests, assignments, and task comments. |
+| `task_comments`        | Team-only task discussion, with author editing and manager moderation.          |
+| `templates`            | Approved starter choices; optional external GitHub template reference.          |
+| `template_tasks`       | Initial work copied into new template-based projects.                           |
+| `github_provisioning`  | Service-only lease to serialize repository setup; no credentials.               |
 
-Guests can read projects, public profiles, membership, and catalogs. A signed-in developer can edit their own profile, create a project, and submit an introduction. All team members can manage tasks. Only owners can edit/delete projects, review requests, or change another member’s role. Maintainer is a team designation with the same task permissions as a member in this MVP. Owners cannot remove/demote themselves. Non-owners can leave; their tasks remain and become unassigned.
+Guests can read projects, public profiles, membership, and catalogs. A signed-in developer can edit their own profile, create a project, and submit an introduction. All team members can create/update tasks and discuss them in team-only comments. Owners and maintainers can delete tasks, review requests, send/cancel invitations, and delete others' comments. Only owners can edit/delete projects or change another member’s role. Owners cannot remove/demote themselves. Non-owners can leave; their tasks remain and become unassigned.
 
 The diagram’s `github_connections.access_token` was intentionally replaced with **no database token storage**. A GitHub OAuth provider token is held in memory for the current browser session, stripped before Supabase session persistence, sent over HTTPS to the Edge Function only when requested, and never logged. The server verifies it belongs to the GitHub identity linked to the authenticated project owner. Reconnecting after a reload is intentional.
 
 See [architecture.md](docs/architecture.md) for diagrams, invariants, and implementation details.
 
+## Notifications
+
+Use the **bell in the left sidebar** to open your notification inbox. Its badge shows the number of unread notifications. Opening a notification marks it read and opens its project, request-review tab, or specific task.
+
+- Project invitations include Accept / Decline actions.
+- Owners and maintainers receive new join-request alerts; applicants receive accepted/rejected decisions.
+- Task assignees receive assignment alerts and comments from other teammates on their assigned tasks. Your own assignments/comments do not notify you.
+- Remove one notification or use **Clear all** with confirmation. These actions only remove inbox entries; invitations, tasks, comments, and membership are preserved. Notifications arriving after the displayed inbox snapshot remain.
+- Older entries are available through **Load older notifications**. Realtime updates and a 30-second fallback keep the inbox and unread badge current.
+- Existing pending invitations and join requests were included once. Historical task events were not reconstructed. Source deletion and loss of relevant team permissions remove stale notifications.
+
+## Final-release features
+
+- Invite a developer from their public profile. Incoming invitations appear in Workspace; managers manage sent invitations under the project's **Join requests** tab.
+- Maintainers can review requests, invite people, delete tasks, and moderate comments. Project settings and member management remain owner-only.
+- Open an existing task to read, add, edit, or delete comments according to your role. Comments and invitations use realtime updates with a 30-second recovery refresh.
+- Static `robots.txt` and `sitemap.xml` cover public discovery. The landing copy includes side project and hackathon discovery; individual project URLs are not generated into the sitemap.
+
 ## Current setup and verification
 
-The database migrations and `provision-github` Edge Function have been applied to project `amydquqvhsobvmqmkfce`. The migrations include 18 technologies, 3 templates, and 9 template tasks. The hosted security advisor returned no findings after the permissions follow-up.
+The database migrations and `provision-github` Edge Function have been applied to project `amydquqvhsobvmqmkfce`. The migrations include 18 technologies, 3 templates, and 9 template tasks. The original permissions follow-up returned no security findings. The final-release check on 2026-11-22 reports an Auth setting warning: leaked-password protection is disabled; there are no new table/RLS security findings.
 
 Read-only checks confirmed public catalog access, blocked anonymous task access, and blocked unauthenticated provisioning. The TypeScript/production build passed. Runtime dependencies returned no npm audit findings at the time of inspection. No test accounts, repositories, or Issues were created for verification.
 
 **Email and GitHub authentication are enabled**, confirmed through the public Auth settings endpoint after the provider was configured. The [setup steps](docs/setup.md#github-oauth) document callback and redirect configuration for future environments. A real-account GitHub login and repository creation have not been exercised end to end.
 
+Final-release database checks used temporary fixtures under the authenticated/anonymous database roles and rolled back all data. They verified invitation acceptance/decline/cancel, pending-request cleanup in both directions, role restrictions, comment access/edit/moderation, retained departed-user comments, and task-comment cascades. These were database checks, not authenticated HTTP API or multi-browser checks. The W3C Nu validator reported zero errors for the HTML shell (only informational void-element slash notices). Production SEO responses still need checking after the frontend is deployed.
+
 Visual browser inspection could not be completed: the in-app browser host was unavailable, and native Chrome access timed out. Desktop/mobile layout rules are implemented, but their visual verification remains open.
 
 ## Scope and next steps
 
-This is a focused collaborative-project MVP. Discovery searches the 200 most recent projects/profiles; your workspace and profile projects use a separate membership query. Before scaling beyond that, add paginated server-side discovery. There is no chat, notification system, ownership transfer, or bidirectional GitHub synchronization. Starter Issue links are created, but subsequent status changes stay in CollabCode. Joining a CollabCode team does not automatically grant GitHub repository permissions.
+This is a focused collaborative-project MVP. Discovery searches the 200 most recent projects/profiles; your workspace and profile projects use a separate membership query. Before scaling beyond that, add paginated server-side discovery. There is no live chat, email/push delivery, ownership transfer, or bidirectional GitHub synchronization. In-app notifications are available in the sidebar. Starter Issue links are created, but subsequent status changes stay in CollabCode. Joining a CollabCode team does not automatically grant GitHub repository permissions.
 
 The academic brief’s presentation/report, MagicDraw source, Google Trends research, Lighthouse measurements, and submission ZIP/PDF are separate deliverables; this repository includes source, architecture documentation, and reproducible deployment scripts, not invented analysis results.
