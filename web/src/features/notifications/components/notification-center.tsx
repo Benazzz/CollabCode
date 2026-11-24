@@ -129,7 +129,7 @@ export function NotificationCenter({
                     <span className="notification-title">
                       {title}
                       {!item.read_at && (
-                        <span className="notification-unread-dot" aria-label="Unread" />
+                        <span className="notification-unread-dot" role="img" aria-label="Unread" />
                       )}
                     </span>
                     <span className="notification-summary">

@@ -66,7 +66,7 @@ export function TaskComments({
                 />
                 <strong>{comment.author?.full_name || 'Teammate'}</strong>
                 <time
-                  dateTime={comment.created_at}
+                  dateTime={new Date(comment.created_at).toISOString()}
                   title={new Date(comment.created_at).toLocaleString()}
                 >
                   {relativeDate(comment.created_at)}
