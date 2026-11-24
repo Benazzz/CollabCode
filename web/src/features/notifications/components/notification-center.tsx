@@ -139,7 +139,7 @@ export function NotificationCenter({
                   </Link>
                   <div className="notification-meta">
                     <time
-                      dateTime={item.created_at}
+                      dateTime={new Date(item.created_at).toISOString()}
                       title={new Date(item.created_at).toLocaleString()}
                     >
                       {relativeDate(item.created_at)}

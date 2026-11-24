@@ -83,11 +83,16 @@ export default function WorkspaceRoute() {
       {projects.isLoading ? (
         <Loading />
       ) : mine.length ? (
-        <div className="project-grid workspace-grid">
-          {mine.map((project) => (
-            <ProjectCard key={project.id} project={project} />
-          ))}
-        </div>
+        <>
+          <div className="section-heading">
+            <h2>Your projects</h2>
+          </div>
+          <div className="project-grid workspace-grid">
+            {mine.map((project) => (
+              <ProjectCard key={project.id} project={project} />
+            ))}
+          </div>
+        </>
       ) : (
         !projects.error && (
           <EmptyState
