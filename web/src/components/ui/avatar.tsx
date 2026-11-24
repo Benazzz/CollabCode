@@ -11,7 +11,7 @@ export function Avatar({
 }) {
   const safeUrl = url?.startsWith('https://') ? url : undefined
   return (
-    <span className={`avatar avatar-${size}`} aria-label={name || 'Developer'}>
+    <span className={`avatar avatar-${size}`} role="img" aria-label={name || 'Developer'}>
       {safeUrl ? (
         <img
           src={safeUrl}
