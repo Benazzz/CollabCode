@@ -37,8 +37,8 @@ Keep dependency availability in one direction: **shared → features → app**.
 | Sign-in, registration, OAuth starts          | `web/src/features/auth/`                          |
 | Project CRUD, cards, forms                   | `web/src/features/projects/`                      |
 | Profile CRUD and profile editing             | `web/src/features/profiles/`                      |
-| Requests, review, members and roles          | `web/src/features/teams/`                         |
-| Kanban, task editor, task API                | `web/src/features/tasks/`                         |
+| Invitations, requests, members and roles     | `web/src/features/teams/`                         |
+| Kanban, task editor, comments, task API      | `web/src/features/tasks/`                         |
 | GitHub template query / invocation UI        | `web/src/features/github/`                        |
 | Persistent schema and authorization          | `supabase/migrations/`                            |
 | Privileged GitHub orchestration              | `supabase/functions/provision-github/`            |
@@ -49,7 +49,9 @@ Keep dependency availability in one direction: **shared → features → app**.
 
 ## Frontend conventions
 
-Use React + TypeScript, React Router, TanStack Query, Supabase JS, and the existing plain CSS design system. Packages are pinned; retain the npm lockfile. Prefer native form constraints, semantic HTML, explicit mutation errors, disabled pending actions, and empty/loading states over extra dependencies.
+Use React + TypeScript, React Router, TanStack Query, Supabase JS, Radix Primitives (`radix-ui`), and the existing plain CSS design system. Packages are pinned; retain the npm lockfile. Prefer native form constraints, semantic HTML, explicit mutation errors, disabled pending actions, and empty/loading states over extra dependencies.
+
+Use shared `components/ui/modal.tsx` for form dialogs and `confirm-dialog.tsx` for destructive confirmation. Keep Radix titles/descriptions, focus restoration, pending-state dismissal guards, and portal stacking for nested confirmation. The mobile drawer uses Radix Dialog; project sections use URL-controlled Radix Tabs with manual keyboard activation; technology chips use Toggle Group. Keep the desktop sidebar separate from the modal drawer. Style primitives in `index.css`; do not add Tailwind or a separate component theme without a new request.
 
 Queries/mutations belong in feature `api/` modules. Auth/session and static technology catalogs are shared infrastructure. Do not query Supabase independently from arbitrary presentational components. Keep query keys user-scoped when reading private data, and clear the query cache on account changes. Keep each realtime subscription's cleanup and recovery refresh.
 
@@ -67,7 +69,8 @@ Maintain the warm paper / indigo / sage / vermilion palette, restrained serif he
 - Join acceptance runs in a database trigger within the request update transaction. It must leave membership and request status consistent under concurrent reviews.
 - Task assignments must reference membership in the same project. Removing a member clears the assignment without deleting their tasks.
 - Public `tasks_total` / `tasks_done` use private trigger-maintained counters. Do not expose private task rows to show progress.
-- Member and maintainer can manage tasks; owner additionally manages project settings and membership. Do not silently give maintainers owner powers.
+- Members can view/create/edit/move tasks and add/edit/delete their own comments. Maintainers and owners additionally delete tasks, moderate others' comments, review requests, and send/cancel invitations; only owners change roles, remove other members, edit/delete projects, or provision GitHub. Non-owners may leave projects.
+- Invitations are private to the invitee and managers. Acceptance creates membership and removes the matching pending join request in one transaction; accepting a request removes a matching pending invitation. Comments are team-only and their composite task/project foreign key prevents cross-project attachment.
 - `github_provisioning` is a service-role-only lease table. Never grant ordinary clients access.
 - Security-definer helpers belong in the unexposed `private` schema, with fixed search paths and no public EXECUTE privileges. Never authorize using editable `user_metadata`.
 - Client grants restrict mutable columns. Do not reintroduce blanket table UPDATE or INSERT privileges that bypass immutable ownership, task project IDs, or repository metadata.
@@ -75,6 +78,16 @@ Maintain the warm paper / indigo / sage / vermilion palette, restrained serif he
 Inspect live tables, policies, migrations, and relevant advisories before changing schema. Create a local migration with the installed Supabase CLI's `migration new` command; inspect `--help` because this checkout pins CLI v3. Remote writes need an explicit target. Keep local migration names/versions matched with hosted migration history. Do not edit already-applied migration contents to represent a new change.
 
 After schema changes, regenerate `types/database.ts`, verify the relevant queries/invariants, and check Supabase advisories. Document every intentional change from the supplied diagrams. Do not use SQL to access server files or OS commands.
+
+## Notification rules
+
+- `features/notifications` owns inbox queries, realtime, and display. The sidebar receives its count from app composition. Invitation responses are passed from the app route to avoid importing the teams feature into notifications.
+- Database triggers create notifications; clients cannot insert them, change recipients, or change their links. Recipients can select, mark read, and delete only their own entries.
+- Store event references, not private request/comment body snapshots. Resolve task titles under task RLS. Clean up private task alerts when membership ends and manager request alerts when a manager is demoted.
+- Comment alerts mean comments on tasks assigned to the recipient. Exclude the actor's own assignments/comments.
+- Dismissing notifications must never delete source invitations, requests, tasks, comments, or membership. Clear all is bounded by the displayed inbox snapshot so later arrivals survive.
+- Task notification URLs use `?tab=tasks&task=<uuid>`. Keep app-level URL composition and pass task IDs/close callbacks into the tasks feature. A deleted or unavailable task must show a clear notice.
+- Retain recipient-scoped query keys, cursor pagination, exact unread counts, realtime cleanup, and fallback refresh.
 
 ## GitHub security and lifecycle
 
@@ -93,5 +106,3 @@ Runtime service credentials come from Supabase's Edge environment. Optional `ALL
 From `web/`, run `npm run build` after relevant changes. `npm run typecheck` is available independently. `npm run lint` is optional when requested. No tests were added by the initial implementation. For live read-only checks, run `node scripts/inspect-connection.mjs` from the root; it prints status codes/provider flags, never keys. Review `git diff --check` and the final change list.
 
 Update README and architecture/setup docs when behavior, schema, routes, permissions, configuration, or limitations change. State what was verified and what remains configuration-dependent. Do not claim a browser check, OAuth login, repository creation, mobile audit, or deployment succeeded unless it actually did.
-
-At initial handoff: schema and Edge Function were deployed; email and GitHub auth were confirmed enabled through the public Auth settings endpoint after the user configured GitHub OAuth; no real-account GitHub login or provisioning was exercised. Browser preview access was unavailable. Recheck these facts when continuing rather than assuming they remain current.

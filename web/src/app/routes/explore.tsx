@@ -71,9 +71,9 @@ export default function ExploreRoute() {
             built <em>together.</em>
           </h1>
           <p>
-            Find your people. Bring an idea to life.
+            Find your people for a side project or hackathon.
             <br />
-            Grow a little with every line of code.
+            Bring an idea to life, one shared step at a time.
           </p>
           <div className="hero-actions">
             <a href="#project-discovery" className="button dark">

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useAuth } from '@/hooks/use-auth'
 import { ArrowUpRight, MapPin, Search } from 'lucide-react'
 import { Link } from 'react-router'
 import { useProfiles } from '@/features/profiles/api/profiles'
@@ -7,6 +8,7 @@ import { Avatar } from '@/components/ui/avatar'
 import { EmptyState, ErrorNotice, Loading, PageHeading } from '@/components/ui/feedback'
 
 export default function PeopleRoute() {
+  const { session, loading: authLoading } = useAuth()
   const profiles = useProfiles()
   const technologies = useTechnologies()
   const [search, setSearch] = useState('')
@@ -15,6 +17,7 @@ export default function PeopleRoute() {
   const people =
     profiles.data?.filter(
       (person) =>
+        person.id !== session?.user.id &&
         `${person.full_name} ${person.username} ${person.headline} ${person.profile_technologies.map((t) => t.technologies?.name).join(' ')}`
           .toLowerCase()
           .includes(search.toLowerCase()) &&
@@ -65,7 +68,7 @@ export default function PeopleRoute() {
           void technologies.refetch()
         }}
       />
-      {profiles.isLoading ? (
+      {authLoading || profiles.isLoading ? (
         <Loading />
       ) : people.length ? (
         <div className="people-grid">

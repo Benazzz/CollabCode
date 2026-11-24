@@ -135,7 +135,7 @@ export function JoinProject({ projectId, recruiting }: { projectId: string; recr
           </div>
           <p>
             {request.status === 'pending'
-              ? 'Your introduction is with the project owner. You can follow its status in My workspace.'
+              ? 'Your introduction is with the project managers. You can follow its status in My workspace.'
               : request.status === 'rejected'
                 ? 'This one wasn’t a fit this time. You can withdraw this request and send a new introduction.'
                 : 'Your earlier request was accepted. If your membership has ended, clear it to introduce yourself again.'}
@@ -172,7 +172,9 @@ export function JoinProject({ projectId, recruiting }: { projectId: string; recr
             <Send size={15} />
             {mutation.isPending ? 'Sending…' : 'Ask to join'}
           </button>
-          <p className="field-hint">Only you and the project owner can read your introduction.</p>
+          <p className="field-hint">
+            Only you and the project managers can read your introduction.
+          </p>
         </form>
       )}
     </div>

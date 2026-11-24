@@ -82,6 +82,101 @@ export type Database = {
           },
         ]
       }
+      notifications: {
+        Row: {
+          actor_id: string | null
+          comment_id: string | null
+          created_at: string
+          id: string
+          invitation_id: string | null
+          join_request_id: string | null
+          kind: string
+          outcome: string | null
+          project_id: string
+          read_at: string | null
+          recipient_id: string
+          task_id: string | null
+        }
+        Insert: {
+          actor_id?: string | null
+          comment_id?: string | null
+          created_at?: string
+          id?: string
+          invitation_id?: string | null
+          join_request_id?: string | null
+          kind: string
+          outcome?: string | null
+          project_id: string
+          read_at?: string | null
+          recipient_id: string
+          task_id?: string | null
+        }
+        Update: {
+          actor_id?: string | null
+          comment_id?: string | null
+          created_at?: string
+          id?: string
+          invitation_id?: string | null
+          join_request_id?: string | null
+          kind?: string
+          outcome?: string | null
+          project_id?: string
+          read_at?: string | null
+          recipient_id?: string
+          task_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'notifications_actor_id_fkey'
+            columns: ['actor_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'notifications_comment_id_fkey'
+            columns: ['comment_id']
+            isOneToOne: false
+            referencedRelation: 'task_comments'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'notifications_invitation_id_fkey'
+            columns: ['invitation_id']
+            isOneToOne: false
+            referencedRelation: 'project_invitations'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'notifications_join_request_id_fkey'
+            columns: ['join_request_id']
+            isOneToOne: false
+            referencedRelation: 'join_requests'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'notifications_project_id_fkey'
+            columns: ['project_id']
+            isOneToOne: false
+            referencedRelation: 'projects'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'notifications_recipient_id_fkey'
+            columns: ['recipient_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'notifications_task_id_project_id_fkey'
+            columns: ['task_id', 'project_id']
+            isOneToOne: false
+            referencedRelation: 'tasks'
+            referencedColumns: ['id', 'project_id']
+          },
+        ]
+      }
       profile_technologies: {
         Row: {
           profile_id: string
@@ -153,6 +248,61 @@ export type Database = {
           username?: string
         }
         Relationships: []
+      }
+      project_invitations: {
+        Row: {
+          created_at: string
+          id: string
+          invited_by: string
+          message: string
+          profile_id: string
+          project_id: string
+          responded_at: string | null
+          status: Database['public']['Enums']['invitation_status']
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          invited_by: string
+          message?: string
+          profile_id: string
+          project_id: string
+          responded_at?: string | null
+          status?: Database['public']['Enums']['invitation_status']
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          invited_by?: string
+          message?: string
+          profile_id?: string
+          project_id?: string
+          responded_at?: string | null
+          status?: Database['public']['Enums']['invitation_status']
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'project_invitations_invited_by_fkey'
+            columns: ['invited_by']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'project_invitations_profile_id_fkey'
+            columns: ['profile_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'project_invitations_project_id_fkey'
+            columns: ['project_id']
+            isOneToOne: false
+            referencedRelation: 'projects'
+            referencedColumns: ['id']
+          },
+        ]
       }
       project_members: {
         Row: {
@@ -292,6 +442,51 @@ export type Database = {
             isOneToOne: false
             referencedRelation: 'templates'
             referencedColumns: ['id']
+          },
+        ]
+      }
+      task_comments: {
+        Row: {
+          author_id: string
+          body: string
+          created_at: string
+          id: string
+          project_id: string
+          task_id: string
+          updated_at: string
+        }
+        Insert: {
+          author_id: string
+          body: string
+          created_at?: string
+          id?: string
+          project_id: string
+          task_id: string
+          updated_at?: string
+        }
+        Update: {
+          author_id?: string
+          body?: string
+          created_at?: string
+          id?: string
+          project_id?: string
+          task_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'task_comments_author_id_fkey'
+            columns: ['author_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'task_comments_task_id_project_id_fkey'
+            columns: ['task_id', 'project_id']
+            isOneToOne: false
+            referencedRelation: 'tasks'
+            referencedColumns: ['id', 'project_id']
           },
         ]
       }
@@ -479,6 +674,7 @@ export type Database = {
       }
     }
     Enums: {
+      invitation_status: 'pending' | 'accepted' | 'declined'
       member_role: 'owner' | 'maintainer' | 'member'
       project_status: 'recruiting' | 'in_progress' | 'completed'
       request_status: 'pending' | 'accepted' | 'rejected'
@@ -604,6 +800,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      invitation_status: ['pending', 'accepted', 'declined'],
       member_role: ['owner', 'maintainer', 'member'],
       project_status: ['recruiting', 'in_progress', 'completed'],
       request_status: ['pending', 'accepted', 'rejected'],

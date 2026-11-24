@@ -1,3 +1,6 @@
+import { useState } from 'react'
+import { InviteDialog } from '@/features/teams/components/invite-dialog'
+import { useInvitableProjects } from '@/features/teams/api/invitations'
 import { GitFork as Github, MapPin, Pencil } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import { useProfile } from '@/features/profiles/api/profiles'
@@ -14,6 +17,9 @@ export default function ProfileRoute() {
   const { session } = useAuth()
   const profile = useProfile(id)
   const projects = useUserProjects(id)
+  const invitations = useInvitableProjects(id)
+  const [inviting, setInviting] = useState(false)
+  const [invitationSent, setInvitationSent] = useState(false)
   if (profile.isLoading) return <Loading />
   if (profile.error)
     return <ErrorNotice error={profile.error} retry={() => void profile.refetch()} />
@@ -59,7 +65,32 @@ export default function ProfileRoute() {
             Edit profile
           </Link>
         )}
+        {session && session.user.id !== id && Boolean(invitations.data?.length) && (
+          <button
+            className="button primary"
+            onClick={() => {
+              setInvitationSent(false)
+              setInviting(true)
+            }}
+          >
+            Invite to a project
+          </button>
+        )}
       </section>
+      <ErrorNotice error={invitations.error} />
+      {invitationSent && (
+        <div className="notice success" role="status">
+          Invitation sent. They can respond in their workspace.
+        </div>
+      )}
+      {inviting && id && (
+        <InviteDialog
+          profileId={id}
+          name={person.full_name || person.username}
+          onClose={() => setInviting(false)}
+          onSent={() => setInvitationSent(true)}
+        />
+      )}
       <div className="profile-details">
         <section>
           <h2>A little about me</h2>

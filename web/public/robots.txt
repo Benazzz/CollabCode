@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /workspace
+Disallow: /notifications
+Disallow: /settings
+Disallow: /projects/new
+Disallow: /auth/
+
+Sitemap: https://collab-code-rho-ten.vercel.app/sitemap.xml
