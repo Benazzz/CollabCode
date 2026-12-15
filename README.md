@@ -6,9 +6,10 @@ Created by **Benas Subačius** and **Gustas Čemerka**. The interface is in Engl
 
 - [GitHub repository](https://github.com/Benazzz/CollabCode)
 - [Supabase project](https://supabase.com/dashboard/project/amydquqvhsobvmqmkfce)
-- [Existing Vercel site](https://collab-code-rho-ten.vercel.app/) — frontend changes in this checkout have **not** been deployed by this implementation.
+- [Live site (Vercel)](https://collab-code-rho-ten.vercel.app/)
 - [Detailed architecture and diagrams](docs/architecture.md)
 - [Instructions for AI contributors](AGENTS.md)
+- [AI usage declaration (DI naudojimo žymėjimas)](DI-DEKLARACIJA.md)
 - [Configuration and deployment](docs/setup.md)
 
 ## What you can do
@@ -42,9 +43,9 @@ Copy-Item .env.example .env.local
 npm run dev
 ```
 
-If `.env.local` already exists, preserve it instead of copying over it. The existing checkout has been configured from the two public `VITE_SUPABASE_*` values in the original root `.env`; that root file was preserved and is now ignored by Git.
+If `.env.local` already exists, keep it instead of copying over it.
 
-Open the URL printed by Vite, normally `http://localhost:5173`. For the local preview started during development, use `http://127.0.0.1:5173` while its server is running. Missing environment configuration produces a setup screen instead of a blank page.
+Open the URL printed by Vite, normally `http://localhost:5173`. Missing environment configuration produces a setup screen instead of a blank page.
 
 ```dotenv
 VITE_SUPABASE_URL=https://amydquqvhsobvmqmkfce.supabase.co
@@ -183,18 +184,17 @@ Use the **bell in the left sidebar** to open your notification inbox. Its badge 
 
 ## Current setup and verification
 
-The database migrations and `provision-github` Edge Function have been applied to project `amydquqvhsobvmqmkfce`. The migrations include 18 technologies, 3 templates, and 9 template tasks. The original permissions follow-up returned no security findings. The final-release check on 2026-11-22 reports an Auth setting warning: leaked-password protection is disabled; there are no new table/RLS security findings.
+The database migrations in `supabase/migrations/` and the `provision-github` Edge Function are applied to Supabase project `amydquqvhsobvmqmkfce`. The migrations create all tables, RLS policies, triggers and functions, and seed 18 technologies, 3 templates and 9 template tasks. Email/password and GitHub authentication are enabled.
 
-Read-only checks confirmed public catalog access, blocked anonymous task access, and blocked unauthenticated provisioning. The TypeScript/production build passed. Runtime dependencies returned no npm audit findings at the time of inspection. No test accounts, repositories, or Issues were created for verification.
+Final-release verification:
 
-**Email and GitHub authentication are enabled**, confirmed through the public Auth settings endpoint after the provider was configured. The [setup steps](docs/setup.md#github-oauth) document callback and redirect configuration for future environments. A real-account GitHub login and repository creation have not been exercised end to end.
-
-Final-release database checks used temporary fixtures under the authenticated/anonymous database roles and rolled back all data. They verified invitation acceptance/decline/cancel, pending-request cleanup in both directions, role restrictions, comment access/edit/moderation, retained departed-user comments, and task-comment cascades. These were database checks, not authenticated HTTP API or multi-browser checks. The W3C Nu validator reported zero errors for the HTML shell (only informational void-element slash notices). Production SEO responses still need checking after the frontend is deployed.
-
-Visual browser inspection could not be completed: the in-app browser host was unavailable, and native Chrome access timed out. Desktop/mobile layout rules are implemented, but their visual verification remains open.
+- Manual testing with several accounts: invitations, join requests, roles, tasks, comments, notifications and realtime updates.
+- W3C HTML validator: 0 errors on the HTML shell and on the rendered DOM of 7 pages.
+- Google PageSpeed Insights: Performance 94–95 (mobile) and 99–100 (desktop); SEO and Best Practices 100; Accessibility 96.
+- Mobile layout checked in Chrome DevTools (iPhone SE, 375 px).
 
 ## Scope and next steps
 
 This is a focused collaborative-project MVP. Discovery searches the 200 most recent projects/profiles; your workspace and profile projects use a separate membership query. Before scaling beyond that, add paginated server-side discovery. There is no live chat, email/push delivery, ownership transfer, or bidirectional GitHub synchronization. In-app notifications are available in the sidebar. Starter Issue links are created, but subsequent status changes stay in CollabCode. Joining a CollabCode team does not automatically grant GitHub repository permissions.
 
-The academic brief’s presentation/report, MagicDraw source, Google Trends research, Lighthouse measurements, and submission ZIP/PDF are separate deliverables; this repository includes source, architecture documentation, and reproducible deployment scripts, not invented analysis results.
+The presentation, UML diagrams (MagicDraw) and system analysis are submitted separately as the course report; this repository contains the source code, database migrations and documentation.
